@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Seniors Connect - Boîte Mail</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      display: flex;
+      height: 100vh;
+      background: #f3f6fa;
+      color: #333;
+    }
+
+    #menu {
+      width: 220px;
+      background: #ffffff;
+      border-right: 1px solid #ddd;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #menu img {
+      width: 100px;
+      margin-bottom: 10px;
+      transition: transform 0.3s ease;
+    }
+
+    #menu img:hover {
+      transform: scale(1.1);
+    }
+
+    #menu h2 {
+      font-size: 18px;
+      margin-top: 0;
+      color: #1976d2;
+    }
+
+    #menu button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border: none;
+      background: #e0edff;
+      cursor: pointer;
+      text-align: left;
+      font-weight: bold;
+      border-radius: 6px;
+      transition: background 0.3s;
+    }
+
+    #menu button:hover {
+      background: #cdddf5;
+    }
+
+    #main {
+      display: flex;
+      flex-grow: 1;
+    }
+
+    #sidebar {
+      width: 300px;
+      background: #fff;
+      border-right: 1px solid #ddd;
+      overflow-y: auto;
+    }
+
+    .mail-item {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .mail-item:hover {
+      background: #f1f8ff;
+    }
+
+    .mail-item .subject {
+      font-weight: bold;
+    }
+
+    .mail-item .date {
+      float: right;
+      color: #777;
+    }
+
+    .mail-item .preview {
+      font-size: 13px;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    #content {
+      padding: 30px;
+      flex-grow: 1;
+      background: #f9fbfe;
+      overflow-y: auto;
+    }
+
+    #mail-details {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+      animation: fadeIn 0.5s ease;
+    }
+
+    #placeholder {
+      text-align: center;
+      color: #888;
+      margin-top: 80px;
+    }
+
+    .actions {
+      margin-top: 25px;
+    }
+
+    .actions button {
+      margin-right: 12px;
+      padding: 10px 16px;
+      background: #1976d2;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .actions button:hover {
+      background: #1257a3;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    .hidden { display: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="menu">
+  <img src="logo.png" alt="Seniors Connect">
+  <h2>Seniors Connect</h2>
+  <button onclick="showInbox()">📥 Boîte de réception</button>
+  <button onclick="toggleCorbeille()">🗑️ Corbeille</button>
+  <button onclick="markAllAsRead()">✅ Tout marquer comme lu</button>
+  <button onclick="addFakeMail()">📨 Nouveau message simulé</button>
+</div>
+
+  <div id="main">
+    <div id="sidebar">
+      <div id="mailList"></div>
+      <div id="deletedList" class="hidden"></div>
+    </div>
+
+    <div id="content">
+      <div id="mail-details" class="hidden">
+        <h2 id="subject"></h2>
+        <p><strong>De :</strong> <span id="sender"></span> | <strong>Date :</strong> <span id="date"></span></p>
+        <hr>
+        <p id="body"></p>
+
+        <div class="actions">
+          <button onclick="showReply()">Répondre</button>
+          <button onclick="showForward()">Transférer</button>
+          <button onclick="deleteMail()">Supprimer</button>
+        </div>
+
+        <div id="reply-area" class="hidden">
+          <h3>Répondre à ce message</h3>
+          <textarea placeholder="Votre réponse..."></textarea>
+          <button onclick="sendResponse()">📤 Envoyer</button>
+        </div>
+
+        <div id="forward-area" class="hidden">
+          <h3>Transférer à un contact</h3>
+          <input type="text" placeholder="Adresse mail du destinataire">
+          <textarea placeholder="Message additionnel (facultatif)..."></textarea>
+          <button onclick="sendForward()">📤 Transférer</button>
+        </div>
+      </div>
+      <div id="placeholder">
+        <h2>📨 Sélectionnez un mail dans la liste</h2>
+      </div>
+    </div>
+  </div>
+
+<script>
+let isCorbeilleVisible = false;
+let selectedMail = null;
+
+const mails = [
+  { id: 1, sender: "ameli@assurance.fr", subject: "Remboursement accepté", date: "03/08/2025", body: "Bonjour, votre remboursement de 43,50 € a été validé.", lu: false },
+  { id: 2, sender: "laposte@info.fr", subject: "Colis en attente", date: "02/08/2025", body: "Votre colis est arrivé au bureau de poste. Présentez-vous sous 7 jours.", lu: false },
+  { id: 3, sender: "edf@energie.fr", subject: "Facture Juillet", date: "01/08/2025", body: "Votre facture EDF de 95,20 € est disponible sur votre espace client.", lu: false }
+];
+
+let deletedMails = [];
+
+function renderMails() {
+  const mailList = document.getElementById("mailList");
+  mailList.innerHTML = "";
+  mails.forEach(mail => {
+    const div = document.createElement("div");
+    div.className = "mail-item";
+    div.innerHTML = `
+      <div class="subject">${mail.lu ? "✅ " : ""}${mail.subject} <span class="date">${mail.date}</span></div>
+      <div class="preview">${mail.sender} - ${mail.body.substring(0, 40)}...</div>`;
+    div.onclick = () => showMail(mail);
+    mailList.appendChild(div);
+  });
+}
+
+function renderDeleted() {
+  const mailList = document.getElementById("mailList");
+  mailList.innerHTML = "<h3 style='padding: 10px'>📂 Corbeille</h3>";
+  deletedMails.forEach(mail => {
+    const div = document.createElement("div");
+    div.className = "mail-item";
+    div.innerHTML = `
+      <div class="subject">${mail.subject} <span class="date">${mail.date}</span></div>
+      <div class="preview">${mail.sender}</div>
+      <button onclick="restoreMail(${mail.id})">🔄 Restaurer</button>`;
+    mailList.appendChild(div);
+  });
+}
+
+function showMail(mail) {
+  selectedMail = mail;
+  mail.lu = true;
+  document.getElementById("subject").textContent = mail.subject;
+  document.getElementById("sender").textContent = mail.sender;
+  document.getElementById("body").textContent = mail.body;
+  document.getElementById("date").textContent = mail.date;
+  document.getElementById("mail-details").classList.remove("hidden");
+  document.getElementById("reply-area").classList.add("hidden");
+  document.getElementById("forward-area").classList.add("hidden");
+  document.getElementById("placeholder").classList.add("hidden");
+  renderMails();
+}
+
+function showReply() {
+  document.getElementById("reply-area").classList.remove("hidden");
+  document.getElementById("forward-area").classList.add("hidden");
+}
+
+function showForward() {
+  document.getElementById("forward-area").classList.remove("hidden");
+  document.getElementById("reply-area").classList.add("hidden");
+}
+
+function sendResponse() {
+  alert("📤 Réponse envoyée !");
+  document.getElementById("reply-area").classList.add("hidden");
+}
+
+function sendForward() {
+  alert("📤 Message transféré !");
+  document.getElementById("forward-area").classList.add("hidden");
+}
+
+function deleteMail() {
+  if (selectedMail) {
+    deletedMails.push(selectedMail);
+    const index = mails.findIndex(m => m.id === selectedMail.id);
+    if (index > -1) mails.splice(index, 1);
+    selectedMail = null;
+    document.getElementById("mail-details").classList.add("hidden");
+    document.getElementById("placeholder").classList.remove("hidden");
+    if (isCorbeilleVisible) {
+      renderDeleted();
+    } else {
+      renderMails();
+    }
+  }
+}
+
+function restoreMail(id) {
+  const index = deletedMails.findIndex(m => m.id === id);
+  if (index > -1) {
+    mails.unshift(deletedMails[index]);
+    deletedMails.splice(index, 1);
+    renderMails();
+    renderDeleted();
+  }
+}
+
+function showInbox() {
+  selectedMail = null;
+  isCorbeilleVisible = false;
+  document.getElementById("placeholder").classList.remove("hidden");
+  document.getElementById("mail-details").classList.add("hidden");
+  renderMails();
+}
+
+function toggleCorbeille() {
+  selectedMail = null;
+  isCorbeilleVisible = true;
+  document.getElementById("placeholder").classList.add("hidden");
+  document.getElementById("mail-details").classList.add("hidden");
+  renderDeleted();
+}
+
+function markAllAsRead() {
+  mails.forEach(mail => mail.lu = true);
+  renderMails();
+  alert("✅ Tous les mails ont été marqués comme lus !");
+}
+
+function addFakeMail() {
+  const id = Date.now();
+  const nouveauxMails = [
+    { sender: "cpam@info.fr", subject: "Dossier à compléter", body: "Merci d'envoyer votre RIB pour finaliser votre inscription." },
+    { sender: "amiseniors@club.fr", subject: "Changement d’horaire", body: "La réunion prévue mardi est décalée à 16h." },
+    { sender: "edf@energie.fr", subject: "Facture disponible", body: "Votre facture de 87,45 € est disponible en ligne." },
+    { sender: "arnaque@faux.fr", subject: "Gagnez un iPhone !", body: "Vous avez gagné un iPhone 15 ! Cliquez ici." }
+  ];
+
+  const choix = nouveauxMails[Math.floor(Math.random() * nouveauxMails.length)];
+
+  mails.unshift({
+    id,
+    sender: choix.sender,
+    subject: choix.subject,
+    body: choix.body,
+    date: new Date().toLocaleDateString("fr-FR"),
+    lu: false
+  });
+
+  if (!isCorbeilleVisible) {
+    renderMails();
+  } else {
+    showInbox();
+  }
+
+  alert("📩 Nouveau message reçu !");
+}
+
+renderMails();
+</script>
+</body>
+</html>
